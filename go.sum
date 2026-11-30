@@ -464,8 +464,8 @@ github.com/policylabs/policy v0.6.0 h1:NUMtcAH3tC123HHZmXK8H2Xo6izaNovwF3XnHbskI
 github.com/policylabs/policy v0.6.0/go.mod h1:a+8uNqhkyYL2EJsJlHFrUwAMt3iqb4jgjeWhIkQEeS0=
 github.com/policylabs/predicates v0.6.0 h1:PgM9/8X8p/i4+Mr+VkijTb2ukeykrHmmjBnk1GuSq+M=
 github.com/policylabs/predicates v0.6.0/go.mod h1:g3sbkSBMWlEK8CPVFiUzSOfUoHWKLFYHr7xugF77Z60=
-github.com/policylabs/signer v0.6.8 h1:uWQiH/TY1raqu5MNyZUuQsv9fyuSJVhU9qdSGdJcd4k=
-github.com/policylabs/signer v0.6.8/go.mod h1:zf87ypv6NUy+kB4xNDy39wMQ+leo/4t/bRTZT929mo4=
+github.com/policylabs/signer v0.7.0 h1:rTC0QKmsPWzxLk22bI1NSj5iQkbRmkPKNyyL5MH5hNQ=
+github.com/policylabs/signer v0.7.0/go.mod h1:DNZywc5CMxCBjUzN6lg5o2GCcYZx70QtglhC+VcNW4w=
 github.com/protobom/protobom v0.7.0 h1:xz5DQApHoOGKLYYXcwfXYB7RoZgZl1/H2674AoqJ0x8=
 github.com/protobom/protobom v0.7.0/go.mod h1:Lzl3cG2qhCEzK6N6x2LyYWyYdHJTBRU1zl6UqTBuDSI=
 github.com/regclient/regclient v0.11.7 h1:Jsjlnd0ZQ2Blh0vaJtxJ0pU549VajvZ6BTL/4R7noMo=
