@@ -4,7 +4,7 @@ go 1.27.2
 
 require (
 	github.com/carabiner-dev/command v0.3.4
-	github.com/carabiner-dev/hasher v0.2.4
+	github.com/carabiner-dev/hasher v0.3.0
 	github.com/carabiner-dev/jsonl v0.2.2
 	github.com/carabiner-dev/termtable v1.1.1
 	github.com/go-git/go-git/v5 v5.19.3

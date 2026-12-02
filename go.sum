@@ -110,8 +110,8 @@ github.com/carabiner-dev/ghrfs v0.3.8 h1:potuBCzrC+/tc/WWdSONN+RZIWcPzw/YcomNcmT
 github.com/carabiner-dev/ghrfs v0.3.8/go.mod h1:HkDDrOgEQfJt67UWh+/BxOpKJm9WvpTCW1aSaIzuyrk=
 github.com/carabiner-dev/github v0.2.4 h1:rayHDAnUx95vOuCnlgd2jiiX1+19eTaxz3RUWNKL7zA=
 github.com/carabiner-dev/github v0.2.4/go.mod h1:CZvl7MXMKt4OCNBinOzRoE7+g9+RJvALgpYHofdJekA=
-github.com/carabiner-dev/hasher v0.2.4 h1:VaI04+FBHaNV/UEy0NmVoRg0pKLFeN76KPOHbTDvvhE=
-github.com/carabiner-dev/hasher v0.2.4/go.mod h1:W83zi1+E3he4Cpldss8yoXNj6GdDUpr3M45dOAzem/w=
+github.com/carabiner-dev/hasher v0.3.0 h1:tR/8c+Mr0J3Gh6np3KpxtEbcBXFaAxpcgOyG+UgaQWE=
+github.com/carabiner-dev/hasher v0.3.0/go.mod h1:f7N/bcrw6deb8XbA1WG/ghOpHPHXp7ewDt2B61wLUrQ=
 github.com/carabiner-dev/jsonl v0.2.2 h1:6uj/T0tZJYb2pdrS91JXDyMq0zj2QU8f5s/Rxblu0vs=
 github.com/carabiner-dev/jsonl v0.2.2/go.mod h1:AOOyOoXDVi3q4EJxrAjDjftHJej7f+yHq2kP4mb4CKw=
 github.com/carabiner-dev/openeox v1.0.0 h1:iVfs9jgu2s2Jrb95bJK5FWMx55qF3aHBk9RhUOkZKco=
