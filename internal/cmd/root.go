@@ -6,6 +6,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/carabiner-dev/command"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"sigs.k8s.io/release-utils/log"
@@ -59,6 +60,14 @@ func initLogging(*cobra.Command, []string) error {
 	return log.SetupGlobalLogger(commandLineOpts.logLevel)
 }
 
+// installHelp sets up the help of the root command and of every command
+// under it to show the flags most runs need. A help that leaves flags
+// out ends with a note that counts them by group, and --help-all shows
+// them, all or those of one group. It goes after the commands are added.
+func installHelp(root *cobra.Command) {
+	command.InstallTieredHelp(root)
+}
+
 // Execute builds the command
 func Execute() {
 	rootCmd.PersistentFlags().StringVar(
@@ -77,6 +86,7 @@ func Execute() {
 	addGet(rootCmd)
 	addLs(rootCmd)
 	rootCmd.AddCommand(version.WithFont("doom"))
+	installHelp(rootCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		logrus.Fatal(err)

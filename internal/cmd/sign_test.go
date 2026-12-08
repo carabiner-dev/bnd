@@ -134,10 +134,12 @@ func TestSignerCommandsRegisterFlags(t *testing.T) {
 			require.Nil(t, cmd.PersistentFlags().Lookup("sigstore-timestamp"),
 				"--sigstore-timestamp must NOT be registered when bundled via SignerSet")
 
-			// OIDC flags are registered but hidden by defaultSignerSetOptions.
+			// OIDC flags are registered and not hidden for good: the
+			// tiered help leaves them out of --help and shows them
+			// with --help-all (see TestSigningHelp).
 			oidc := cmd.PersistentFlags().Lookup("sigstore-oidc-client-id")
 			require.NotNil(t, oidc, "sigstore-oidc-client-id must be registered")
-			require.True(t, oidc.Hidden, "sigstore-oidc-client-id should be hidden in --help")
+			require.False(t, oidc.Hidden, "sigstore-oidc-client-id must show with --help-all")
 
 			require.NotNil(t, cmd.PersistentFlags().Lookup("sign"), "sign flag must be registered")
 		})

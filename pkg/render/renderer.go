@@ -108,7 +108,7 @@ func (r *Renderer) DisplayEnvelopeDetails(w io.Writer, envelope attestation.Enve
 	idstr := "[✗ not signed]\n"
 
 	if r.Options.VerifySignatures {
-		verifyErr := envelope.Verify(r.Options.PublicKeys)
+		verifyErr := envelope.Verify(r.Options.VerifyArgs()...)
 		if verifyErr != nil {
 			san, issuer := unverifiedIdentityFromEnvelope(envelope)
 			switch {

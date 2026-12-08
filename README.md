@@ -135,6 +135,63 @@ As shown above, when binding a statement, `bnd` opens the sigstore browser flow.
 bnd has support for ambient credentials (GitHub actions for now) via [Carabiner's
 signer library](https://github.com/carabiner-dev/signer).
 
+### Sign and Verify with Your Organization's PKI
+
+A key that an organization's own PKI issued a certificate to can sign without
+sigstore. The certificate travels in the bundle and says who signed:
+
+```
+> bnd statement test.intoto.json \
+    --signing-backend key --signing-key release.key --signing-cert release.pem \
+    --out test.bundle.json
+```
+
+Verify the bundle by naming the certificates to trust, the root of the PKI or
+an intermediate. The verifier needs no key of the signer:
+
+```
+> bnd verify test.bundle.json --pki-trusted-certs org-root.pem
+
+✅ Bundle Verification OK!
+
+Signer:      x509::sha256:9776de21…ee9d2d53::email:release@example.com
+```
+
+The signer is the fingerprint of the key of the trusted certificate and a name
+from the signer's certificate. More flags, such as `--signing-cert-chain` and
+`--pki-require-timestamp`, show with `--help-all`.
+
+`bnd inspect`, `bnd ls` and `bnd get` take `--pki-trusted-certs` too, and then
+name the signer of what they read. Without it they report the signature as
+unverified.
+
+### Expecting a Signer
+
+A valid signature says little until you check who made it. Name the signer to
+expect with `--signer`, as `bnd verify` prints it:
+
+```
+> bnd verify test.bundle.json --pki-trusted-certs org-root.pem \
+    --signer "x509::sha256:9776de21…ee9d2d53::email:release@example.com"
+```
+
+The flag takes a signer of any kind, and can be repeated to accept any one of
+several:
+
+| Signed with | Signer |
+| --- | --- |
+| sigstore | `sigstore::<issuer>::<identity>` |
+| a key | `key::<type>::<fingerprint>` |
+| a SPIFFE SVID | `spiffe://<trust-domain>/<path>` |
+| a PKI certificate | `x509::<fingerprint>::<kind>:<name>` |
+
+A sigstore, key or SPIFFE signer can carry matchers, for example
+`sigstore(identityMatch=regex)::https://token.actions.githubusercontent.com::https://github.com/myorg/.*`.
+
+The older `--identity`, `--identity-regex`, `--issuer` and `--issuer-regex`
+flags describe a sigstore certificate only. They still work, show with
+`--help-all`, and cannot be combined with `--signer`.
+
 ### Listing Attestations
 
 The `bnd ls` subcommand provides a compact summary of attestations from any

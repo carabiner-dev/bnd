@@ -37,6 +37,7 @@ type lsOptions struct {
 	collectorOptions
 	subjectsOptions
 	keyOptions       keys.Options
+	pki              pkiVerifyOptions
 	supplyChainOpts  supplychain.Options
 	VerifySignatures bool
 	predicateTypes   []string
@@ -46,6 +47,7 @@ func (lo *lsOptions) Validate() error {
 	return errors.Join(
 		lo.collectorOptions.Validate(),
 		lo.keyOptions.Validate(),
+		lo.pki.Validate(),
 		lo.supplyChainOpts.Validate(),
 	)
 }
@@ -54,6 +56,7 @@ func (lo *lsOptions) AddFlags(cmd *cobra.Command) {
 	lo.collectorOptions.AddFlags(cmd)
 	lo.subjectsOptions.AddFlags(cmd)
 	lo.keyOptions.AddFlags(cmd)
+	lo.pki.AddFlags(cmd)
 	lo.supplyChainOpts.AddFlags(cmd)
 
 	cmd.PersistentFlags().BoolVarP(
@@ -65,7 +68,7 @@ func (lo *lsOptions) AddFlags(cmd *cobra.Command) {
 }
 
 func addLs(parentCmd *cobra.Command) {
-	opts := &lsOptions{}
+	opts := &lsOptions{pki: defaultPKIVerifyOptions()}
 	lsCmd := &cobra.Command{
 		Short: "list attestations from source repositories",
 		Long: fmt.Sprintf(`
@@ -128,6 +131,16 @@ Examples:
 				return fmt.Errorf("creating collector agent: %w", err)
 			}
 
+			// The collectors verify the signatures of the artifacts they
+			// read with the same trust the attestations get.
+			sigVerifier, err := opts.pki.SignatureVerifier()
+			if err != nil {
+				return err
+			}
+			if sigVerifier != nil {
+				agent.SetVerifier(sigVerifier)
+			}
+
 			funcs := buildFetchOptionFuncs(&getOptions{
 				collectorOptions: opts.collectorOptions,
 				predicateTypes:   opts.predicateTypes,
@@ -183,9 +196,14 @@ type lsRow struct {
 // produce multiple rows: the first carries the predicate type, subsequent
 // ones have an empty predicate type so it is not repeated.
 func buildLsRows(opts *lsOptions, verificationKeys []key.PublicKeyProvider, atts []attestation.Envelope) ([]lsRow, error) {
+	sigVerifier, err := opts.pki.SignatureVerifier()
+	if err != nil {
+		return nil, err
+	}
 	renderer, err := render.New(
 		render.WithVerifySignatures(opts.VerifySignatures),
 		render.WithPublicKey(verificationKeys...),
+		render.WithSignatureVerifier(sigVerifier),
 	)
 	if err != nil {
 		return nil, err
@@ -241,7 +259,7 @@ func extractIdentities(r *render.Renderer, env attestation.Envelope, att attesta
 	}
 
 	// Trigger verification
-	verifyErr := env.Verify(r.Options.PublicKeys)
+	verifyErr := env.Verify(r.Options.VerifyArgs()...)
 
 	v := att.GetVerification()
 	if v == nil {

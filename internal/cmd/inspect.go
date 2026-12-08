@@ -22,6 +22,7 @@ import (
 
 type inspectOptions struct {
 	keys.Options
+	pki pkiVerifyOptions
 	bundleOptions
 	supplyChainOpts supplychain.Options
 }
@@ -30,6 +31,7 @@ type inspectOptions struct {
 func (o *inspectOptions) Validate() error {
 	return errors.Join(
 		o.Options.Validate(),
+		o.pki.Validate(),
 		o.bundleOptions.Validate(),
 		o.supplyChainOpts.Validate(),
 	)
@@ -38,11 +40,12 @@ func (o *inspectOptions) Validate() error {
 func (o *inspectOptions) AddFlags(cmd *cobra.Command) {
 	o.bundleOptions.AddFlags(cmd)
 	o.Options.AddFlags(cmd)
+	o.pki.AddFlags(cmd)
 	o.supplyChainOpts.AddFlags(cmd)
 }
 
 func addInspect(parentCmd *cobra.Command) {
-	opts := inspectOptions{}
+	opts := inspectOptions{pki: defaultPKIVerifyOptions()}
 	extractCmd := &cobra.Command{
 		Short: "prints useful information about a bundle",
 		Long: fmt.Sprintf(`
@@ -96,8 +99,13 @@ data about the bundle.
 			fmt.Println("\n🔎  Bundle Details:")
 			fmt.Println("-------------------")
 
+			sigVerifier, err := opts.pki.SignatureVerifier()
+			if err != nil {
+				return err
+			}
 			renderer, err := render.New(
 				render.WithPublicKey(keys...),
+				render.WithSignatureVerifier(sigVerifier),
 			)
 			if err != nil {
 				return err

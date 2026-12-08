@@ -30,6 +30,7 @@ type getOptions struct {
 	outFileOptions
 	subjectsOptions
 	keys.Options
+	pki              pkiVerifyOptions
 	supplyChainOpts  supplychain.Options
 	VerifySignatures bool
 	predicates       bool
@@ -45,6 +46,7 @@ func (ro *getOptions) Validate() error {
 		ro.collectorOptions.Validate(),
 		ro.outFileOptions.Validate(),
 		ro.Options.Validate(),
+		ro.pki.Validate(),
 		ro.supplyChainOpts.Validate(),
 	)
 
@@ -61,6 +63,7 @@ func (ro *getOptions) AddFlags(cmd *cobra.Command) {
 	ro.outFileOptions.AddFlags(cmd)
 	ro.subjectsOptions.AddFlags(cmd)
 	ro.Options.AddFlags(cmd)
+	ro.pki.AddFlags(cmd)
 	ro.supplyChainOpts.AddFlags(cmd)
 
 	cmd.PersistentFlags().BoolVarP(
@@ -91,7 +94,7 @@ func addGet(parentCmd *cobra.Command) {
 }
 
 func newGetCmd(asReadAlias bool) *cobra.Command {
-	opts := &getOptions{}
+	opts := &getOptions{pki: defaultPKIVerifyOptions()}
 
 	use := "get [flags] repo:collector/spec1 [repo:collector/spec2...]"
 	short := "get attestations from source repositories"
@@ -186,6 +189,16 @@ Read all SPDX attestations from a jsonl bundle, extracting the bare
 				return fmt.Errorf("creating collector agent: %w", err)
 			}
 
+			// The collectors verify the signatures of the artifacts they
+			// read with the same trust the attestations get.
+			sigVerifier, err := opts.pki.SignatureVerifier()
+			if err != nil {
+				return err
+			}
+			if sigVerifier != nil {
+				agent.SetVerifier(sigVerifier)
+			}
+
 			// Build the fetch options  from the specified options
 			funcs := buildFetchOptionFuncs(opts)
 
@@ -224,9 +237,14 @@ Read all SPDX attestations from a jsonl bundle, extracting the bare
 }
 
 func renderAttestations(opts *getOptions, verificationKeys []key.PublicKeyProvider, atts []attestation.Envelope, o io.Writer) error {
+	sigVerifier, err := opts.pki.SignatureVerifier()
+	if err != nil {
+		return err
+	}
 	renderer, err := render.New(
 		render.WithVerifySignatures(opts.VerifySignatures),
 		render.WithPublicKey(verificationKeys...),
+		render.WithSignatureVerifier(sigVerifier),
 	)
 	if err != nil {
 		return err
