@@ -60,8 +60,16 @@ func TestVerifyHelp(t *testing.T) {
 	help := helpOf(t, "verify", "--help")
 	require.Contains(t, help, "--pki-trusted-certs")
 	require.Contains(t, help, "--key ")
+	require.Contains(t, help, "--signer ")
 	require.NotContains(t, help, "--pki-require-timestamp")
 	require.NotContains(t, help, "--spiffe-trust-domain")
 
 	require.Contains(t, helpOf(t, "verify", "--help-all=pki"), "--pki-require-timestamp")
+
+	// --signer names a signer of any kind. The flags that describe a
+	// sigstore certificate stay out of the short help.
+	for _, legacy := range legacyIdentityFlags {
+		require.NotContains(t, help, "--"+legacy+" ")
+		require.Contains(t, helpOf(t, "verify", "--help-all"), "--"+legacy+" ")
+	}
 }
