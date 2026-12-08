@@ -31,13 +31,9 @@ type signerSetOptions struct {
 }
 
 // defaultSignerSetOptions builds a signerSetOptions defaulted to the
-// sigstore backend, matching the previous bnd default. The sigstore
-// child's OIDC flags are hidden to keep --help compact; users who
-// need to override OIDC details can still pass the hidden flags.
+// sigstore backend, matching the previous bnd default. The set brings
+// some twenty flags; the tiered help keeps the less common ones, the
+// OIDC details among them, out of --help (see installHelp).
 func defaultSignerSetOptions() signerSetOptions {
-	set := options.DefaultSignerSet()
-	if set.Sigstore != nil && set.Sigstore.Sign != nil {
-		set.Sigstore.Sign.HideOIDCOptions = true
-	}
-	return signerSetOptions{SignerSet: set}
+	return signerSetOptions{SignerSet: options.DefaultSignerSet()}
 }
