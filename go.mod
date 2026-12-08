@@ -174,7 +174,7 @@ require (
 	github.com/pjbgf/sha1cd v0.8.0 // indirect
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
 	github.com/pkg/errors v0.9.1 // indirect
-	github.com/policylabs/policy v0.6.1-0.20261202205008-3ff625e4e4d9 // indirect
+	github.com/policylabs/policy v0.7.0 // indirect
 	github.com/policylabs/predicates v0.6.2 // indirect
 	github.com/protobom/protobom v0.7.0 // indirect
 	github.com/regclient/regclient v0.12.0 // indirect
