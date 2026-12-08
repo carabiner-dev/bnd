@@ -135,6 +135,33 @@ As shown above, when binding a statement, `bnd` opens the sigstore browser flow.
 bnd has support for ambient credentials (GitHub actions for now) via [Carabiner's
 signer library](https://github.com/carabiner-dev/signer).
 
+### Sign and Verify with Your Organization's PKI
+
+A key that an organization's own PKI issued a certificate to can sign without
+sigstore. The certificate travels in the bundle and says who signed:
+
+```
+> bnd statement test.intoto.json \
+    --signing-backend key --signing-key release.key --signing-cert release.pem \
+    --out test.bundle.json
+```
+
+Verify the bundle by naming the certificates to trust, the root of the PKI or
+an intermediate. The verifier needs no key of the signer:
+
+```
+> bnd verify test.bundle.json --pki-trusted-certs org-root.pem
+
+✅ Bundle Verification OK!
+
+Signer:      x509::sha256:9776de21…ee9d2d53::email:release@example.com
+```
+
+The signer is the fingerprint of the key of the trusted certificate and a name
+from the signer's certificate. The `--identity` and `--issuer` flags check
+sigstore identities and do not apply to these bundles. More flags, such as
+`--signing-cert-chain` and `--pki-require-timestamp`, show with `--help-all`.
+
 ### Listing Attestations
 
 The `bnd ls` subcommand provides a compact summary of attestations from any

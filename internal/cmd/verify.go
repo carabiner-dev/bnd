@@ -8,7 +8,9 @@ import (
 	"fmt"
 
 	"github.com/policylabs/signer"
+	signerbundle "github.com/policylabs/signer/bundle"
 	"github.com/policylabs/signer/options"
+	pkiverifier "github.com/policylabs/signer/pki/verifier"
 	"github.com/spf13/cobra"
 )
 
@@ -32,6 +34,63 @@ func (o *verifyOptions) AddFlags(cmd *cobra.Command) {
 	o.verifierSetOptions.AddFlags(cmd)
 	o.identityMatchOptions.AddFlags(cmd)
 	o.bundleOptions.AddFlags(cmd)
+}
+
+// verifyPKIBundle verifies the bundle when it is signed with a key and a
+// certificate of an organization's own PKI, against the certificates
+// --pki-trusted-certs names, and prints who signed it. It reports false,
+// having done nothing, for any other bundle.
+//
+// The signer of such a bundle is an X.509 identity, which the sigstore
+// identity flags cannot express: setting them is an error, not a check
+// silently skipped.
+func verifyPKIBundle(verifier *signer.Verifier, opts *verifyOptions) (handled bool, err error) {
+	if opts.Path == "-" {
+		return false, nil
+	}
+	data, err := opts.ReadBundle()
+	if err != nil {
+		return false, nil //nolint:nilerr // the bundle verifier reports unreadable bundles
+	}
+	parsed, err := signerbundle.ParseJSON(data)
+	if err != nil || !pkiverifier.Handles(parsed) {
+		return false, nil //nolint:nilerr // not a bundle this path handles
+	}
+
+	fail := func(err error) (bool, error) {
+		fmt.Println("\n❌ Bundle Verification Failed")
+		fmt.Println("")
+		return true, err
+	}
+
+	if opts.ExpectedIssuer != "" || opts.ExpectedIssuerRegex != "" ||
+		opts.ExpectedSan != "" || opts.ExpectedSanRegex != "" {
+		return fail(errors.New(
+			"the bundle is signed with a PKI certificate: --identity and --issuer check sigstore identities and do not apply to it",
+		))
+	}
+
+	if opts.PKI == nil || !opts.PKI.Active() {
+		return fail(errors.New(
+			"the bundle is signed with a PKI certificate: name the certificates to trust with --pki-trusted-certs",
+		))
+	}
+
+	verification, err := verifier.VerifyStatement(&signer.BundleArtifact{Bundle: parsed})
+	if err != nil {
+		return fail(fmt.Errorf("error verifying bundle: %w", err))
+	}
+	sig := verification.GetSignature()
+	if !sig.GetVerified() {
+		return fail(fmt.Errorf("error verifying bundle: %s", sig.GetError()))
+	}
+
+	fmt.Printf("\n✅ Bundle Verification OK!\n\n")
+	for _, id := range sig.GetIdentities() {
+		fmt.Printf("Signer:      %s\n", id.Principal())
+	}
+	fmt.Println("")
+	return true, nil
 }
 
 // addVerify adds the verification command
@@ -65,6 +124,14 @@ func addVerify(parentCmd *cobra.Command) {
 			verifier, err := signer.NewVerifierFromSet(opts.VerifierSet)
 			if err != nil {
 				return fmt.Errorf("building verifier: %w", err)
+			}
+
+			// A bundle signed with a certificate of an organization's
+			// PKI is verified apart: its signer is not a sigstore
+			// identity.
+			handled, err := verifyPKIBundle(verifier, opts)
+			if handled {
+				return err
 			}
 
 			result, err := verifier.VerifyBundle(
