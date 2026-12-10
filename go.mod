@@ -6,7 +6,7 @@ require (
 	github.com/carabiner-dev/command v0.3.5
 	github.com/carabiner-dev/hasher v0.3.0
 	github.com/carabiner-dev/jsonl v0.2.2
-	github.com/carabiner-dev/termtable v1.1.1
+	github.com/carabiner-dev/termtable v1.1.2
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/in-toto/attestation v1.2.0
 	github.com/policylabs/attestation v0.3.1
