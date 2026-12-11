@@ -124,8 +124,8 @@ github.com/carabiner-dev/spdx3 v0.1.0 h1:Q6nMLXV0BhtqDQuwRDOaJDZR670TK4jdOvZqvTW
 github.com/carabiner-dev/spdx3 v0.1.0/go.mod h1:d/t010TrZvYZBeYGpvHeId6QpRvGLlqK7cy0E81npPA=
 github.com/carabiner-dev/stash v0.0.0-20261202063920-118130c98527 h1:gILcdBsPIw+jPRfKCNaSJUynQuk0qK9UVEdsh5cBCj0=
 github.com/carabiner-dev/stash v0.0.0-20261202063920-118130c98527/go.mod h1:XJ4P0uXI8zTi/1BWyi0IYkG/h83BRF17Wg8lMrluu60=
-github.com/carabiner-dev/termtable v1.1.1 h1:YRE0BJpchX1ld6WSEhJ+LYr+mHAxf8lgO3VN3YGB77U=
-github.com/carabiner-dev/termtable v1.1.1/go.mod h1:J01WI3qNuTNC9ElZPMfy0pPaX8tl68xZ+cKUz4wrSec=
+github.com/carabiner-dev/termtable v1.1.2 h1:hNYZX0Rbl4avVvIP6olpRficQEpaG1qYIPCqyJbxFG4=
+github.com/carabiner-dev/termtable v1.1.2/go.mod h1:JOMxbscZ+6CA8pGTc7ndm1FB/eApS/I8R3jFJJrv68U=
 github.com/carabiner-dev/vcslocator v0.5.2 h1:M2c7gPVeXceQAY1AyfcaQjASiqaJgEW48OK5fFfCb1Q=
 github.com/carabiner-dev/vcslocator v0.5.2/go.mod h1:knkcr90GaXdGkfUJtNEvBiPpRG1RIK/vzCBQ6lnG2dE=
 github.com/cenkalti/backoff/v4 v4.3.0 h1:MyRJ/UdXutAwSAT+s3wNd7MfTIcy71VQueUuFK343L8=
