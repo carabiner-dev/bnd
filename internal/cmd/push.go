@@ -4,6 +4,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/policylabs/collector"
 	"github.com/policylabs/collector/envelope"
 	"github.com/policylabs/collector/repository/github"
+	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
 
@@ -71,29 +73,120 @@ func (gho *pushGitHubOptions) AddFlags(cmd *cobra.Command) {
 
 func addPush(parentCmd *cobra.Command) {
 	pushCmd := &cobra.Command{
-		Short: "pushes an attestation or bundle to a repository",
-		Use:   "push",
+		Short: "pushes attestations to a repository",
+		Long: fmt.Sprintf(`
+🥨 %s push: Push attestations and bundles to a repository.
+
+The repository is named by a collector URI, the same that reads from it:
+the type of the repository, a colon, and where it is. It has to be one that
+can be written to:
+
+  github:org/repo            the GitHub attestation store of a repository
+  oci:registry/repository    an image in its registry, as OCI referrers
+  release:org/repo@tag       the assets of a GitHub release
+  note:git+https://host/org/repo@commit   the git notes of a commit
+
+Attestations can be given as individual files, as directories (every file
+at their top level is pushed) or as .jsonl files holding one attestation
+per line, such as those written by %s pack: each one in them is pushed on
+its own.
+
+`, appname, appname),
+		Use:           "push [flags] type:location attestation.json...",
+		SilenceUsage:  false,
+		SilenceErrors: true,
+		Example: fmt.Sprintf(`
+Attach an SBOM and a provenance attestation to an image:
+
+%s push oci:ghcr.io/myorg/app@sha256:9f86d0... sbom.spdx.json provenance.json
+
+Push an attestation bundle to the GitHub attestation store:
+
+%s push github:myorg/repo bundle.json
+
+Push every attestation in a packed jsonl file:
+
+%s push github:myorg/repo attestations.jsonl
+
+`, appname, appname, appname),
+		Args:              cobra.ArbitraryArgs,
+		PersistentPreRunE: initLogging,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return cmd.Help()
+			}
+			if len(args) < 2 {
+				return errors.New("no attestations specified")
+			}
+			cmd.SilenceUsage = true
+			return pushTo(cmd.Context(), args[0], args[1:])
+		},
 	}
 	addGitHubPush(pushCmd)
 	parentCmd.AddCommand(pushCmd)
 }
 
+// storerFromURI builds the repository a collector URI names and checks it
+// is one that stores.
+func storerFromURI(uri string) (attestation.Repository, error) {
+	if err := collector.LoadDefaultRepositoryTypes(); err != nil {
+		return nil, fmt.Errorf("loading repository types: %w", err)
+	}
+	moniker, _, has := strings.Cut(uri, ":")
+	if !has || moniker == "" {
+		return nil, fmt.Errorf("%q is not a repository: name it as type:location (github:org/repo, oci:registry/repository)", uri)
+	}
+	repo, err := collector.RepositoryFromString(uri)
+	if err != nil {
+		return nil, fmt.Errorf("opening repository %q: %w", uri, err)
+	}
+	if _, ok := repo.(attestation.Storer); !ok {
+		return nil, fmt.Errorf("%s repositories cannot be written to", moniker)
+	}
+	return repo, nil
+}
+
+// pushTo stores the attestations found in paths in the repository a
+// collector URI names.
+func pushTo(ctx context.Context, uri string, paths []string) error {
+	repo, err := storerFromURI(uri)
+	if err != nil {
+		return err
+	}
+
+	agent, err := collector.New(collector.WithRepository(repo))
+	if err != nil {
+		return fmt.Errorf("creating collector agent: %w", err)
+	}
+
+	envs, err := parseBundles(paths)
+	if err != nil {
+		return fmt.Errorf("parsing envelopes: %w", err)
+	}
+
+	if err := agent.Store(ctx, envs); err != nil {
+		return fmt.Errorf("storing envelopes: %w", err)
+	}
+	return nil
+}
+
 func addGitHubPush(parentCmd *cobra.Command) {
 	opts := pushGitHubOptions{}
 	pushCmd := &cobra.Command{
-		Short: "pushes bundle to the GitHub attestation store",
+		Short:  "pushes bundle to the GitHub attestation store (deprecated: use push github:org/repo)",
+		Hidden: true,
 		Long: fmt.Sprintf(`
 🥨 %s push: Push attestations and bundles to the GitHub attestation store.
 
 The push subcommand lets you send bundled attestations to remote storage
-locations. Initial support is provided for the GitHub attestation store
-but more drivers are on the way.
+locations. This subcommand is deprecated: name the repository as a collector
+URI instead, %s push github:org/repo.
 
 Bundles can be given as individual files, as directories (every file at
 their top level is pushed) or as .jsonl files holding one bundle per line,
 such as those written by %s pack.
 
-`, appname, appname),
+`, appname, appname, appname),
 		Use:           "github [flags] [org/repo [bundle.json...]]",
 		SilenceUsage:  false,
 		SilenceErrors: true,
@@ -140,30 +233,12 @@ Push every attestation in a packed jsonl file:
 
 			cmd.SilenceUsage = true
 
-			repo, err := github.New(
-				github.WithOwner(opts.RepoOrg), github.WithRepo(opts.RepoName),
+			uri := fmt.Sprintf("%s:%s/%s", github.TypeMoniker, opts.RepoOrg, opts.RepoName)
+			logrus.Warnf(
+				"\"%s push github\" is deprecated, use instead: %s push %s %s",
+				appname, appname, uri, strings.Join(opts.Bundles, " "),
 			)
-			if err != nil {
-				return fmt.Errorf("creating collector repository: %w", err)
-			}
-
-			agent, err := collector.New(
-				collector.WithRepository(repo),
-			)
-			if err != nil {
-				return fmt.Errorf("creating collector agent: %w", err)
-			}
-
-			// Parse all envelopes
-			envs, err := parseBundles(opts.Bundles)
-			if err != nil {
-				return fmt.Errorf("parsing envelopes: %w", err)
-			}
-
-			if err := agent.Store(cmd.Context(), envs); err != nil {
-				return fmt.Errorf("storing envelopes: %w", err)
-			}
-			return nil
+			return pushTo(cmd.Context(), uri, opts.Bundles)
 		},
 	}
 	opts.AddFlags(pushCmd)
