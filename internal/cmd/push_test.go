@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
 
@@ -63,4 +64,44 @@ func copyTestFile(t *testing.T, src, dst string) {
 	data, err := os.ReadFile(src)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(dst, data, 0o600)) //nolint:gosec // test paths
+}
+
+func TestStorerFromURI(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		uri string
+		err string
+	}{
+		"github":              {uri: "github:example/repo"},
+		"oci":                 {uri: "oci:ghcr.io/example/app:v1"},
+		"no type":             {uri: "example/repo", err: "is not a repository"},
+		"the old subcommand":  {uri: "github", err: "is not a repository"},
+		"an unknown type":     {uri: "carrier-pigeon:coop", err: "repository type unknown"},
+		"one that only reads": {uri: "https://example.com/attestations.jsonl", err: "cannot be written to"},
+	} {
+		repo, err := storerFromURI(tc.uri)
+		if tc.err != "" {
+			require.ErrorContains(t, err, tc.err, name)
+			continue
+		}
+		require.NoError(t, err, name)
+		require.NotNil(t, repo, name)
+	}
+}
+
+// The deprecated subcommand still pushes, and says what to run instead.
+func TestPushGitHubDeprecated(t *testing.T) {
+	t.Parallel()
+	root := &cobra.Command{Use: appname}
+	addPush(root)
+	sub, _, err := root.Find([]string{"push", "github"})
+	require.NoError(t, err)
+	require.Equal(t, "github", sub.Name())
+	require.True(t, sub.Hidden)
+
+	// A collector URI is not a subcommand: it reaches push itself.
+	push, args, err := root.Find([]string{"push", "github:example/repo", "a.json"})
+	require.NoError(t, err)
+	require.Equal(t, "push", push.Name())
+	require.Equal(t, []string{"github:example/repo", "a.json"}, args)
 }
